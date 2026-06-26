@@ -23,7 +23,7 @@ def fetch_boards():
             return []
 
         page_boards = data.get("data", [])
-        boards += page_boards
+        boards.extend(page_boards)
         print(f"Fetched {len(page_boards)} boards (total: {len(boards)})")
         if len(page_boards) < limit:
             break
