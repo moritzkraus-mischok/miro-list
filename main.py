@@ -14,8 +14,15 @@ def fetch_boards():
 
     while True:
         url = f"https://api.miro.com/v2/boards?limit={limit}&offset={offset}"
-        r = requests.get(url, headers=headers).json()
-        page_boards = r.get("data", [])
+
+        try:
+            response.raise_for_status()
+            data = response.json()
+        except requests.RequestException as e:
+            print(f"API error: {e}")
+            return []
+
+        page_boards = data.get("data", [])
         boards += page_boards
         print(f"Fetched {len(page_boards)} boards (total: {len(boards)})")
         if len(page_boards) < limit:
