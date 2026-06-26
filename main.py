@@ -16,10 +16,13 @@ def fetch_boards():
     limit = 50
     offset = 0
 
+    session = requests.Session()
+
     while True:
         url = f"https://api.miro.com/v2/boards?limit={limit}&offset={offset}"
 
         try:
+            response = session.get(url, headers=headers)
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as e:
