@@ -4,7 +4,11 @@ import requests
 import csv
                       
 def get_api_key():
-    return os.getenv("MIRO_API_KEY") or keyring.get_password("miro.com", "MIRO_API_KEY")
+    key = os.getenv("MIRO_API_KEY") or keyring.get_password("miro.com", "MIRO_API_KEY")
+    if not key:
+        raise Exception("MIRO_API_KEY not defined")
+    
+    return key 
 
 def fetch_boards():
     headers = {"Authorization": f"Bearer {get_api_key()}"}
