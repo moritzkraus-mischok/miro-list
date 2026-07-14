@@ -2,7 +2,9 @@ import keyring
 import os
 import requests
 import csv
-                      
+
+from utils import nested_value
+
 def get_api_key():
     key = os.getenv("MIRO_API_KEY") or keyring.get_password("miro.com", "MIRO_API_KEY")
     if not key:
@@ -43,13 +45,11 @@ def write_csv(boards):
         w = csv.DictWriter(file, fieldnames=["id", "name", "team", "author", "viewLink", "createdAt"])
         w.writeheader()
         for b in boards:
-            team_name = b.get("team", {}).get("name", "") if b.get("team") else ""
-            author_name = b.get("owner", {}).get("name", "") if b.get("owner") else ""
             w.writerow({
                 "id": b.get("id", ""),
                 "name": b.get("name", ""),
-                "team": team_name,
-                "author": author_name,
+                "team": nested_value(b, "team", "name"),
+                "author": nested_value(b, "owner", "name"),
                 "viewLink": b.get("viewLink", ""),
                 "createdAt": b.get("createdAt", "")
             })
