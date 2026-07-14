@@ -22,7 +22,7 @@ def fetch_boards():
         url = f"https://api.miro.com/v2/boards?limit={limit}&offset={offset}"
 
         try:
-            response = session.get(url, headers=headers)
+            response = session.get(url, headers=headers, timeout=30)
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as e:
