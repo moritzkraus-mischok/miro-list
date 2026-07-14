@@ -1,14 +1,21 @@
 import keyring
 import os
+import sys
 import requests
 import csv
-                      
+
+
+class MiroListError(Exception):
+    """Raised when the export cannot be completed."""
+
+
 def get_api_key():
     key = os.getenv("MIRO_API_KEY") or keyring.get_password("miro.com", "MIRO_API_KEY")
     if not key:
-        raise Exception("MIRO_API_KEY not defined")
-    
-    return key 
+        raise MiroListError("MIRO_API_KEY not defined")
+
+    return key
+
 
 def fetch_boards():
     headers = {"Authorization": f"Bearer {get_api_key()}"}
@@ -26,8 +33,9 @@ def fetch_boards():
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as e:
-            print(f"API error: {e}")
-            return []
+            raise MiroListError(f"Failed to fetch boards from Miro API: {e}") from e
+        except ValueError as e:
+            raise MiroListError(f"Miro API returned an invalid JSON response: {e}") from e
 
         page_boards = data.get("data", [])
         boards.extend(page_boards)
@@ -38,26 +46,35 @@ def fetch_boards():
 
     return boards
 
+
 def write_csv(boards):
-    with open("boards.csv", "w", newline="") as file:
-        w = csv.DictWriter(file, fieldnames=["id", "name", "team", "author", "viewLink", "createdAt"])
-        w.writeheader()
-        for b in boards:
-            team_name = b.get("team", {}).get("name", "") if b.get("team") else ""
-            author_name = b.get("owner", {}).get("name", "") if b.get("owner") else ""
-            w.writerow({
-                "id": b.get("id", ""),
-                "name": b.get("name", ""),
-                "team": team_name,
-                "author": author_name,
-                "viewLink": b.get("viewLink", ""),
-                "createdAt": b.get("createdAt", "")
-            })
+    try:
+        with open("boards.csv", "w", newline="") as file:
+            w = csv.DictWriter(file, fieldnames=["id", "name", "team", "author", "viewLink", "createdAt"])
+            w.writeheader()
+            for b in boards:
+                team_name = b.get("team", {}).get("name", "") if b.get("team") else ""
+                author_name = b.get("owner", {}).get("name", "") if b.get("owner") else ""
+                w.writerow({
+                    "id": b.get("id", ""),
+                    "name": b.get("name", ""),
+                    "team": team_name,
+                    "author": author_name,
+                    "viewLink": b.get("viewLink", ""),
+                    "createdAt": b.get("createdAt", "")
+                })
+    except OSError as e:
+        raise MiroListError(f"Failed to write CSV: {e}") from e
 
 
 def main():
-    boards = fetch_boards()
-    write_csv(boards)
+    try:
+        boards = fetch_boards()
+        write_csv(boards)
+    except MiroListError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+
     print(f"{len(boards)} Boards exportiert")
 
 
